@@ -1,0 +1,17 @@
+{
+  "name": "티처비스 코트 배정",
+  "short_name": "코트배정",
+  "description": "배드민턴 코트 배정 · 점수 · 랭킹 (학교 수업용)",
+  "lang": "ko",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#157347",
+  "theme_color": "#157347",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

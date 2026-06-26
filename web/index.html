@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>티처비스 코트 배정</title>
+<style>
+  :root{
+    --court:#157347; --court-dark:#0f5a37; --line:#f4f7f5;
+    --bg:#eef1ee; --panel:#ffffff; --ink:#16241d; --muted:#6c7d74;
+    --net:#1f2a25; --accent:#f4c430;
+    --radius:14px; --shadow:0 1px 2px rgba(20,40,30,.08),0 8px 24px rgba(20,40,30,.10);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;}
+  body{padding:14px;padding-bottom:90px;max-width:1180px;margin:0 auto;}
+
+  header{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:2px 4px 14px;}
+  header h1{margin:0;font-size:21px;font-weight:800;letter-spacing:-.4px;}
+  header h1 .mark{color:var(--court);}
+  header .sub{font-size:12.5px;color:var(--muted);font-weight:600;}
+
+  .panel{background:var(--panel);border-radius:var(--radius);box-shadow:var(--shadow);padding:14px;margin-bottom:14px;}
+  .panel h2{font-size:13px;font-weight:800;margin:0 0 10px;letter-spacing:-.2px;color:var(--ink);
+    display:flex;align-items:center;gap:8px;}
+  .panel h2 .count{font-size:11px;background:#eef3f0;color:var(--court);padding:2px 8px;border-radius:999px;font-weight:800;}
+  .panel h2 .spacer{flex:1;}
+
+  .bulk{width:100%;font-size:15px;line-height:1.65;padding:12px 13px;border:1.5px solid #dce4df;border-radius:11px;
+    font-family:inherit;background:#fbfdfc;outline:none;resize:vertical;min-height:128px;}
+  .bulk:focus{border-color:var(--court);}
+  .preview{font-size:12px;font-weight:800;margin:8px 2px 10px;min-height:16px;color:var(--court);}
+  .hint{font-size:11.5px;color:var(--muted);margin:8px 2px 0;line-height:1.5;}
+  .hint b{color:var(--ink);}
+
+  button{font-family:inherit;cursor:pointer;border:none;border-radius:11px;font-weight:800;font-size:14px;
+    padding:12px 15px;transition:transform .04s,filter .15s,background .15s;}
+  button:active{transform:translateY(1px);}
+  .btn-go{background:var(--court);color:#fff;}
+  .btn-go:hover{filter:brightness(1.06);}
+  .btn-ghost{background:#eef3f0;color:var(--court);}
+  .btn-line{background:#fff;color:var(--muted);border:1.5px solid #dce4df;}
+  .btn-warn{background:#fff;color:#c33;border:1.5px solid #f0d2d2;}
+  .btn-sm{padding:9px 12px;font-size:13px;}
+
+  .controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center;}
+  .field{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;color:var(--muted);}
+  .controls select,.classbar select{font-family:inherit;font-size:13.5px;font-weight:700;padding:11px 12px;
+    border:1.5px solid #dce4df;border-radius:11px;background:#fbfdfc;color:var(--ink);outline:none;}
+  .controls .spacer{flex:1;}
+
+  .classbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;}
+  .classbar select{flex:1;min-width:140px;}
+  .notice{font-size:11.5px;font-weight:700;color:#b06a00;background:#fff8e6;border:1px solid #f3e2af;
+    border-radius:9px;padding:8px 10px;margin-top:10px;line-height:1.5;}
+
+  .courts{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px;}
+  @media(max-width:540px){.courts{grid-template-columns:1fr;}}
+  .court{background:var(--court);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden;
+    border:2px solid var(--court-dark);display:flex;flex-direction:column;}
+  .court-top{display:flex;align-items:center;justify-content:space-between;padding:9px 12px;color:#eafaef;}
+  .court-top .name{font-weight:800;font-size:14px;letter-spacing:.2px;display:flex;align-items:center;gap:6px;}
+  .court-top .meta{font-size:11px;font-weight:700;opacity:.9;}
+  .floor{margin:0 10px;border:2px solid var(--line);border-radius:6px;background:var(--court);}
+  .net{height:0;border-top:3px dashed var(--line);position:relative;}
+  .net::after{content:"NET";position:absolute;left:50%;top:-9px;transform:translateX(-50%);
+    background:var(--court);color:var(--line);font-size:9px;font-weight:800;letter-spacing:2px;padding:0 6px;}
+  .team{padding:9px;display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+  .slot{min-height:52px;border:1.5px dashed rgba(244,247,245,.5);border-radius:10px;display:flex;align-items:center;
+    justify-content:center;background:rgba(255,255,255,.06);}
+  .slot.empty{color:rgba(244,247,245,.65);font-size:22px;font-weight:700;}
+  .slot.empty.drop{border-color:var(--accent);background:rgba(244,196,48,.18);}
+  .court-foot{padding:9px 10px 11px;}
+  .btn-end{width:100%;background:rgba(255,255,255,.92);color:var(--court-dark);font-size:13px;padding:9px;border-radius:9px;}
+  .btn-end:hover{background:#fff;}
+  .btn-end[disabled]{opacity:.4;cursor:default;}
+
+  .chip{width:100%;background:#fff;border-radius:10px;padding:7px 8px;display:flex;align-items:center;gap:7px;
+    box-shadow:0 1px 2px rgba(0,0,0,.12);cursor:pointer;position:relative;border:2px solid transparent;}
+  .chip.sel{border-color:var(--accent);box-shadow:0 0 0 3px rgba(244,196,48,.35);}
+  .chip .av{flex:none;width:26px;height:26px;border-radius:50%;color:#fff;font-weight:800;font-size:12.5px;
+    display:flex;align-items:center;justify-content:center;}
+  .chip .info{min-width:0;flex:1;line-height:1.15;}
+  .chip .nm{font-weight:800;font-size:13.5px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .chip .games{font-size:10.5px;color:var(--muted);font-weight:700;}
+  .chip .x{flex:none;width:18px;height:18px;border-radius:50%;background:#f0f2f1;color:#90a097;font-size:12px;
+    display:flex;align-items:center;justify-content:center;font-weight:800;}
+  .chip .x:hover{background:#f6d9d9;color:#c33;}
+
+  .pool{display:flex;flex-wrap:wrap;gap:8px;min-height:54px;padding:4px;border-radius:10px;}
+  .pool.drop{background:rgba(244,196,48,.14);outline:2px dashed var(--accent);}
+  .pool .chip{width:auto;min-width:118px;}
+  .empty-pool{color:var(--muted);font-size:13px;font-weight:600;padding:14px 6px;}
+
+  .rank-list{display:flex;flex-direction:column;gap:6px;}
+  .rank-row{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;background:#fbfdfc;border:1px solid #eef1ee;}
+  .rank-row.top{background:#fffdf4;border-color:#f3e6b8;}
+  .rank-no{flex:none;width:30px;text-align:center;font-weight:800;font-size:15px;color:var(--muted);}
+  .rank-av{flex:none;width:24px;height:24px;border-radius:50%;color:#fff;font-weight:800;font-size:11.5px;
+    display:flex;align-items:center;justify-content:center;}
+  .rank-name{flex:1;font-weight:800;font-size:14px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .rank-stat{flex:none;text-align:right;font-size:12px;font-weight:700;color:var(--ink);line-height:1.35;}
+  .rank-stat .diff{color:var(--court);} .rank-stat .diff.neg{color:#c33;}
+  .rank-stat .sub{font-size:10.5px;color:var(--muted);}
+
+  .hist-list{display:flex;flex-direction:column;gap:6px;max-height:380px;overflow:auto;}
+  .hist-row{background:#fbfdfc;border:1px solid #eef1ee;border-radius:10px;padding:8px 10px;}
+  .hist-meta{font-size:10.5px;font-weight:700;color:var(--muted);margin-bottom:3px;}
+  .hist-game{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;}
+  .hist-team{flex:1;min-width:0;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .hist-team.r{text-align:right;}
+  .hist-team.win{color:var(--court);}
+  .hist-score{flex:none;font-weight:800;color:var(--net);background:#eef3f0;padding:3px 9px;border-radius:7px;font-size:12px;}
+
+  .seltip{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);background:var(--net);color:#fff;
+    border-radius:999px;padding:11px 16px;font-size:13px;font-weight:700;box-shadow:0 10px 30px rgba(0,0,0,.3);
+    display:none;align-items:center;gap:12px;z-index:50;max-width:94vw;}
+  .seltip.on{display:flex;}
+  .seltip b{color:var(--accent);}
+  .seltip button{background:rgba(255,255,255,.16);color:#fff;padding:6px 12px;font-size:12px;border-radius:999px;}
+
+  .stat{display:flex;gap:14px;font-size:12px;color:var(--muted);font-weight:700;margin:10px 4px 0;flex-wrap:wrap;}
+  .stat b{color:var(--ink);}
+
+  .modal{position:fixed;inset:0;background:rgba(15,30,22,.55);display:none;align-items:center;justify-content:center;z-index:80;padding:18px;}
+  .modal.on{display:flex;}
+  .modal-card{background:#fff;border-radius:16px;width:100%;max-width:420px;padding:18px;box-shadow:0 20px 60px rgba(0,0,0,.35);}
+  .modal-card h3{margin:0 0 14px;font-size:16px;font-weight:800;}
+  .score-row{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:start;}
+  .score-team{text-align:center;}
+  .team-tag{font-size:11px;font-weight:800;padding:3px 10px;border-radius:999px;display:inline-block;margin-bottom:6px;}
+  .team-tag.t1{background:#e7f3ec;color:var(--court);}
+  .team-tag.t2{background:#e7eef8;color:#2a7de1;}
+  .team-names{font-size:12.5px;font-weight:700;color:var(--ink);min-height:34px;line-height:1.3;margin-bottom:8px;}
+  .score-team input{width:100%;font-size:26px;font-weight:800;text-align:center;padding:10px 6px;border:1.5px solid #dce4df;
+    border-radius:11px;font-family:inherit;outline:none;background:#fbfdfc;}
+  .score-team input:focus{border-color:var(--court);}
+  .vs{align-self:center;font-weight:800;color:var(--muted);font-size:13px;padding-top:46px;}
+  .modal-btns{display:flex;gap:8px;margin-top:16px;}
+  .modal-btns button{flex:1;}
+
+  /* 라켓 구매 */
+  .store{border:2px solid #e7efe9;}
+  .store-links{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;}
+  @media(max-width:540px){.store-links{grid-template-columns:1fr;}}
+  .store-btn{display:flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;color:#fff;font-weight:800;
+    padding:14px;border-radius:11px;font-size:14px;}
+  .store-btn.st11{background:#f43142;} .store-btn.gm{background:#16a34a;} .store-btn.nv{background:#03c75a;}
+  .store-btn:hover{filter:brightness(1.05);}
+  .s2b{margin-top:10px;background:#fbfdfc;border:1px solid #eef1ee;border-radius:11px;padding:10px 12px;}
+  .s2b-title{font-size:12px;font-weight:800;color:var(--muted);margin-bottom:6px;}
+  .s2b-row{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;padding:5px 0;}
+  .s2b-row .lab{width:64px;color:var(--ink);}
+  .s2b-row code{flex:1;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;background:#eef3f0;padding:6px 9px;
+    border-radius:7px;color:var(--court-dark);font-size:12.5px;}
+  .s2b-row .cp{background:#eef3f0;color:var(--court);padding:7px 11px;font-size:12px;border-radius:8px;}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🏸 <span class="mark">티처비스</span> 코트 배정</h1>
+  <span class="sub">학생 명단 입력 · 코트 자동/수동 배정 · 점수 · 랭킹</span>
+</header>
+
+<!-- 학생 추가 -->
+<div class="panel">
+  <h2>학생 추가</h2>
+  <textarea id="bulkInput" class="bulk" oninput="previewBulk()"
+    placeholder="한 줄에 한 명씩 학생 이름을 입력 후 아래 버튼을 누르세요&#10;&#10;김민준&#10;이서연&#10;박지호&#10;최예린"></textarea>
+  <div class="preview" id="bulkPreview"></div>
+  <button class="btn-go" style="width:100%" onclick="addFromInput()">＋ 학생 추가</button>
+  <div class="hint">한 줄에 한 명씩 (쉼표로 구분해도 됩니다) · 단축키 <b>Ctrl/⌘ + Enter</b></div>
+</div>
+
+<!-- 반 관리 -->
+<div class="panel">
+  <h2>반 관리 <span class="count">명단·기록 저장</span></h2>
+  <div class="classbar">
+    <select id="classSelect"></select>
+    <button class="btn-ghost btn-sm" onclick="loadSelectedClass()">불러오기</button>
+    <button class="btn-line btn-sm" onclick="saveCurrentAsClass()">현재 명단 저장</button>
+    <button class="btn-warn btn-sm" onclick="deleteSelectedClass()">반 삭제</button>
+  </div>
+  <div class="notice" id="storeNotice" style="display:none">
+    ⚠ 이 미리보기 화면에서는 저장이 동작하지 않습니다. 이 파일을 내 PC에 저장해서 열거나 Netlify에 올리면 명단·기록이 영구 저장됩니다.
+  </div>
+</div>
+
+<!-- 컨트롤 -->
+<div class="panel">
+  <div class="controls">
+    <span class="field">코트 수
+      <select id="courtCount" onchange="setCourtCount(+this.value)">
+        <option>1</option><option>2</option><option selected>3</option>
+        <option>4</option><option>5</option><option>6</option>
+      </select>
+    </span>
+    <button class="btn-go" onclick="autoAssign()">⚡ 자동 배정</button>
+    <select id="strategy" title="자동 배정 방식">
+      <option value="random">랜덤</option>
+      <option value="order">입력 순서</option>
+    </select>
+    <button class="btn-ghost btn-sm" onclick="fillEmpty()" title="빈 코트를 대기열에서 채움 (게임 적게 한 학생 우선)">🔄 빈 코트 채우기</button>
+    <span class="spacer"></span>
+    <button class="btn-line btn-sm" onclick="clearCourts()">코트 비우기</button>
+    <button class="btn-warn btn-sm" onclick="resetAll()">전체 초기화</button>
+  </div>
+  <div class="stat" id="stat"></div>
+</div>
+
+<div class="courts" id="courts"></div>
+
+<div class="panel">
+  <h2>대기열 <span class="count" id="poolCount">0명</span></h2>
+  <div class="pool" id="pool"></div>
+</div>
+
+<div class="panel">
+  <h2>랭킹 <span class="count">전적 → 득실 순</span>
+    <span class="spacer"></span>
+    <button class="btn-line btn-sm" onclick="resetScores()">점수 기록 초기화</button>
+  </h2>
+  <div class="rank-list" id="rankList"></div>
+</div>
+
+<!-- 경기 기록 -->
+<div class="panel">
+  <h2>경기 기록 <span class="count" id="histCount">0경기</span>
+    <span class="spacer"></span>
+    <button class="btn-line btn-sm" onclick="copyHistory()">기록 복사</button>
+    <button class="btn-warn btn-sm" onclick="clearHistory()">기록 비우기</button>
+  </h2>
+  <div id="histList" class="hist-list"></div>
+</div>
+
+<!-- 라켓 구매 -->
+<div class="panel store">
+  <h2>🏸 티처비스 배드민턴 라켓 구매</h2>
+  <div class="store-links">
+    <a class="store-btn st11" href="https://www.11st.co.kr/products/8236124507" target="_blank" rel="noopener">11번가</a>
+    <a class="store-btn gm" href="https://item.gmarket.co.kr/Item?goodscode=4622679639" target="_blank" rel="noopener">G마켓</a>
+    <a class="store-btn nv" href="https://m.smartstore.naver.com/teacherservice/products/12793249867" target="_blank" rel="noopener">네이버 스마트스토어</a>
+  </div>
+  <div class="s2b">
+    <div class="s2b-title">S2B 물품번호</div>
+    <div class="s2b-row"><span class="lab">4u (82g)</span><code>202512105763635</code>
+      <button class="cp" onclick="copyText('202512105763635')">복사</button></div>
+    <div class="s2b-row"><span class="lab">6u (72g)</span><code>202512105763277</code>
+      <button class="cp" onclick="copyText('202512105763277')">복사</button></div>
+  </div>
+</div>
+
+<div class="seltip" id="seltip">
+  <span id="seltipText"></span>
+  <button onclick="clearSelection()">선택 취소</button>
+</div>
+
+<!-- 점수 입력 모달 -->
+<div class="modal" id="scoreModal" onclick="if(event.target===this)cancelScore()">
+  <div class="modal-card">
+    <h3 id="scoreTitle">게임 결과 입력</h3>
+    <div class="score-row">
+      <div class="score-team">
+        <div class="team-tag t1">팀 1</div>
+        <div class="team-names" id="t1names"></div>
+        <input type="number" id="t1score" min="0" inputmode="numeric" value="0">
+      </div>
+      <div class="vs">:</div>
+      <div class="score-team">
+        <div class="team-tag t2">팀 2</div>
+        <div class="team-names" id="t2names"></div>
+        <input type="number" id="t2score" min="0" inputmode="numeric" value="0">
+      </div>
+    </div>
+    <div class="modal-btns">
+      <button class="btn-line" onclick="cancelScore()">취소</button>
+      <button class="btn-go" onclick="confirmScore()">결과 저장</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ====== 저장소 ====== */
+const K_STATE="tvcourt_state_v1", K_CLASS="tvcourt_classes_v1", K_HIST="tvcourt_history_v1", K_ACTIVE="tvcourt_active_v1";
+let storageOK = (function(){ try{ localStorage.setItem("__t","1"); localStorage.removeItem("__t"); return true; }catch(e){ return false; } })();
+function lsGet(k,d){ try{ const v=localStorage.getItem(k); return v?JSON.parse(v):d; }catch(e){ return d; } }
+function lsSet(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); return true; }catch(e){ return false; } }
+
+/* ====== 상태 ====== */
+const PER_COURT=4;
+let courtCount=3;
+let players=[];   // {id,name,loc,slot,games,wins,losses,pf,pa,order}
+let classes={};   // 반이름 -> [학생이름]
+let history=[];   // 경기 기록 {id,ts,court,cls,t1[],t2[],s1,s2,w}
+let activeClass="";
+let selectedId=null, scoringCourt=null, seq=0;
+
+/* ====== 초기화/불러오기 ====== */
+function loadAll(){
+  const st=lsGet(K_STATE,null);
+  if(st && Array.isArray(st.players)){ players=st.players; courtCount=st.courtCount||3; seq=st.seq||(players.length*2+1); }
+  classes=lsGet(K_CLASS,{})||{};
+  history=lsGet(K_HIST,[])||[];
+  activeClass=lsGet(K_ACTIVE,"")||"";
+}
+function saveState(){ lsSet(K_STATE,{players,courtCount,seq}); }
+function saveClasses(){ lsSet(K_CLASS,classes); }
+function saveHistory(){ lsSet(K_HIST,history); }
+function saveActive(){ lsSet(K_ACTIVE,activeClass); }
+
+/* ====== 학생 입력 ====== */
+function addFromInput(){
+  const el=document.getElementById("bulkInput");
+  const names=el.value.split(/[\n,]/).map(s=>s.trim()).filter(Boolean);
+  if(!names.length){ el.focus(); return; }
+  names.forEach(nm=> players.push(newPlayer(nm)) );
+  el.value=""; previewBulk(); el.focus(); render();
+}
+function newPlayer(nm){
+  return {id:"p"+(++seq), name:nm, loc:"pool", slot:null, games:0, wins:0, losses:0, pf:0, pa:0, order:(++seq)};
+}
+function previewBulk(){
+  const n=document.getElementById("bulkInput").value.split(/[\n,]/).map(s=>s.trim()).filter(Boolean).length;
+  document.getElementById("bulkPreview").textContent = n? `✓ ${n}명 입력 대기` : "";
+}
+
+/* ====== 반 관리 ====== */
+function refreshClassSelect(){
+  const sel=document.getElementById("classSelect");
+  const prev=sel.value;
+  const names=Object.keys(classes).sort((a,b)=>a.localeCompare(b,'ko'));
+  sel.innerHTML = names.length ? names.map(n=>`<option value="${esc(n)}">${esc(n)} (${classes[n].length}명)</option>`).join("")
+                               : `<option value="">저장된 반 없음</option>`;
+  if(names.includes(prev)) sel.value=prev;
+}
+function saveCurrentAsClass(){
+  if(!players.length){ alert("저장할 학생이 없습니다. 먼저 학생을 추가하세요."); return; }
+  const cn=prompt("반 이름을 입력하세요 (예: 3학년 2반)");
+  if(cn===null) return;
+  const key=cn.trim(); if(!key) return;
+  if(classes[key] && !confirm(`'${key}' 반이 이미 있습니다. 현재 명단으로 덮어쓸까요?`)) return;
+  classes[key]=players.map(p=>p.name);
+  activeClass=key; saveActive();
+  saveClasses(); refreshClassSelect();
+  document.getElementById("classSelect").value=key;
+  alert(`'${key}' 반에 ${classes[key].length}명 저장되었습니다.`+(storageOK?"":"\n\n(미리보기에서는 영구 저장되지 않습니다)"));
+}
+function loadSelectedClass(){
+  const key=document.getElementById("classSelect").value;
+  if(!key || !classes[key]){ alert("불러올 반을 먼저 선택하세요."); return; }
+  if(players.length && !confirm(`현재 명단을 '${key}' 반 학생들로 교체할까요?\n(현재 코트 배치와 기록은 초기화됩니다)`)) return;
+  players = classes[key].map(nm=>newPlayer(nm));
+  activeClass=key; saveActive();
+  selectedId=null; render();
+}
+function deleteSelectedClass(){
+  const key=document.getElementById("classSelect").value;
+  if(!key || !classes[key]){ alert("삭제할 반을 먼저 선택하세요."); return; }
+  if(!confirm(`'${key}' 반 명단을 삭제할까요?`)) return;
+  delete classes[key]; saveClasses(); refreshClassSelect();
+}
+
+/* ====== 헬퍼 ====== */
+function pool(){ return players.filter(p=>p.loc==="pool"); }
+function playing(){ return players.filter(p=>p.loc!=="pool"); }
+function courtPlayers(ci){ return players.filter(p=>p.loc==="c"+ci).sort((a,b)=>a.slot-b.slot); }
+function toPool(p){ p.loc="pool"; p.slot=null; }
+function seatCourt(ci, arr){ arr.forEach((p,i)=>{ p.loc="c"+ci; p.slot=i; }); }
+
+/* ====== 자동 배정 (앞 코트부터 4명씩) ====== */
+function autoAssign(){
+  if(players.length===0) return;
+  const mode=document.getElementById("strategy").value;
+  players.forEach(toPool);
+  let arr = (mode==="random") ? shuffle(players) : [...players].sort((a,b)=>a.order-b.order);
+  const cap=courtCount*PER_COURT;
+  const play=arr.slice(0,cap);
+  const used=Math.min(courtCount, Math.ceil(play.length/PER_COURT));
+  const buckets=Array.from({length:used},()=>[]);
+  play.forEach((p,i)=> buckets[Math.floor(i/PER_COURT)].push(p));
+  buckets.forEach((b,ci)=>{ if(b.length) seatCourt(ci,b); });
+  clearSelection(); render();
+}
+/* 빈 코트 채우기: 게임 적게 한 학생 → 오래 기다린 학생 우선, 앞 코트부터 */
+function fillEmpty(){
+  let queue=pool().sort((a,b)=> a.games-b.games || a.order-b.order);
+  if(!queue.length){ render(); return; }
+  for(let ci=0; ci<courtCount; ci++){
+    if(courtPlayers(ci).length===0 && queue.length) seatCourt(ci, queue.splice(0,PER_COURT));
+  }
+  for(let ci=0; ci<courtCount && queue.length; ci++){
+    const used=courtPlayers(ci).map(x=>x.slot);
+    for(let s=0;s<PER_COURT && queue.length;s++){
+      if(!used.includes(s)){ const p=queue.shift(); p.loc="c"+ci; p.slot=s; used.push(s); }
+    }
+  }
+  clearSelection(); render();
+}
+
+/* ====== 점수 입력 ====== */
+function openScore(ci){
+  const t1=courtPlayers(ci).filter(p=>p.slot<2), t2=courtPlayers(ci).filter(p=>p.slot>=2);
+  if(!t1.length || !t2.length){ alert("양 팀에 학생이 모두 있어야 점수를 입력할 수 있습니다."); return; }
+  scoringCourt=ci;
+  document.getElementById("scoreTitle").textContent=`${ci+1}코트 게임 결과`;
+  document.getElementById("t1names").innerHTML=t1.map(p=>esc(p.name)).join("<br>");
+  document.getElementById("t2names").innerHTML=t2.map(p=>esc(p.name)).join("<br>");
+  document.getElementById("t1score").value=0;
+  document.getElementById("t2score").value=0;
+  document.getElementById("scoreModal").classList.add("on");
+}
+function cancelScore(){ scoringCourt=null; document.getElementById("scoreModal").classList.remove("on"); }
+function confirmScore(){
+  const s1=parseInt(document.getElementById("t1score").value,10);
+  const s2=parseInt(document.getElementById("t2score").value,10);
+  if(isNaN(s1)||isNaN(s2)||s1<0||s2<0){ alert("점수를 올바르게 입력하세요."); return; }
+  const ci=scoringCourt;
+  const t1=courtPlayers(ci).filter(p=>p.slot<2), t2=courtPlayers(ci).filter(p=>p.slot>=2);
+  t1.forEach(p=>{ p.pf+=s1; p.pa+=s2; p.games++; if(s1>s2)p.wins++; else if(s2>s1)p.losses++; });
+  t2.forEach(p=>{ p.pf+=s2; p.pa+=s1; p.games++; if(s2>s1)p.wins++; else if(s1>s2)p.losses++; });
+  history.unshift({ id:"h"+Date.now()+Math.random().toString(36).slice(2,5), ts:Date.now(),
+    court:ci+1, cls:activeClass, t1:t1.map(p=>p.name), t2:t2.map(p=>p.name),
+    s1, s2, w:(s1>s2?1:(s2>s1?2:0)) });
+  saveHistory();
+  [...t1,...t2].forEach(p=>{ p.order=++seq; toPool(p); });
+  cancelScore(); render();
+}
+
+/* ====== 수동 배정 ====== */
+function selectPlayer(id){ selectedId=(selectedId===id)?null:id; render(); }
+function clearSelection(){ selectedId=null; render(); }
+function slotClick(ci,slot){
+  if(selectedId){ moveTo('court',ci,slot); return; }
+  const occ=players.find(x=>x.loc==="c"+ci && x.slot===slot);
+  if(occ) selectPlayer(occ.id);
+}
+function poolClick(ev){
+  if(selectedId){ moveTo('pool'); return; }
+  const chip=ev.target.closest('[data-id]');
+  if(chip) selectPlayer(chip.getAttribute('data-id'));
+}
+function moveTo(dest,ci,slot){
+  if(!selectedId) return;
+  const p=players.find(x=>x.id===selectedId); if(!p) return;
+  if(dest==="pool"){ toPool(p); }
+  else{
+    const occ=players.find(x=>x.loc==="c"+ci && x.slot===slot);
+    if(occ && occ.id!==p.id){ const fl=p.loc, fs=p.slot;
+      p.loc="c"+ci; p.slot=slot; occ.loc=fl; occ.slot=(fl==="pool")?null:fs;
+    } else { p.loc="c"+ci; p.slot=slot; }
+  }
+  clearSelection();
+}
+function removePlayer(id,ev){ ev.stopPropagation();
+  players=players.filter(p=>p.id!==id); if(selectedId===id)selectedId=null; render(); }
+
+/* ====== 코트 수 / 초기화 ====== */
+function setCourtCount(n){
+  n=Math.max(1,Math.min(6,n));
+  players.forEach(p=>{ if(p.loc[0]==="c" && (+p.loc.slice(1))>=n) toPool(p); });
+  courtCount=n; clearSelection(); render();
+}
+function clearCourts(){ playing().forEach(toPool); clearSelection(); render(); }
+function resetScores(){
+  if(!players.some(p=>p.games>0)) return;
+  if(!confirm("승패·득실·게임수 기록을 모두 0으로 초기화할까요? (학생 명단은 유지)")) return;
+  players.forEach(p=>{ p.games=0;p.wins=0;p.losses=0;p.pf=0;p.pa=0; });
+  render();
+}
+function resetAll(){
+  if(players.length && !confirm("현재 학생 명단과 기록을 모두 삭제할까요? (저장된 반 명단은 유지)")) return;
+  players=[]; selectedId=null; render();
+}
+
+/* ====== 유틸 ====== */
+function shuffle(arr){ const a=[...arr]; for(let i=a.length-1;i>0;i--){const j=(Math.random()*(i+1))|0;[a[i],a[j]]=[a[j],a[i]];} return a; }
+function esc(s){ return (s+"").replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+const PALETTE=['#1f9d55','#2a7de1','#f4811f','#e02424','#8b5cf6','#0ea5a3','#d6336c','#b8860b'];
+function avColor(name){ let h=0; for(const c of name) h=(h*31+c.charCodeAt(0))>>>0; return PALETTE[h%PALETTE.length]; }
+function initial(name){ return (name.trim()[0]||"?"); }
+function copyText(t){
+  if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(t).catch(()=>{}); }
+  alert("S2B 물품번호\n"+t);
+}
+function chipHTML(p){
+  const sel=p.id===selectedId?" sel":"";
+  const g=p.games>0?`<span class="games">${p.wins}승 ${p.losses}패</span>`:"";
+  return `<div class="chip${sel}" data-id="${p.id}">
+    <span class="av" style="background:${avColor(p.name)}">${esc(initial(p.name))}</span>
+    <span class="info"><span class="nm">${esc(p.name)}</span> ${g}</span>
+    <span class="x" onclick="removePlayer('${p.id}',event)">×</span>
+  </div>`;
+}
+
+/* ====== 렌더 ====== */
+function render(){
+  let html="";
+  for(let ci=0; ci<courtCount; ci++){
+    const cp=courtPlayers(ci);
+    const slotHTML=(slot)=>{
+      const p=cp.find(x=>x.slot===slot);
+      const drop=selectedId?" drop":"";
+      if(p) return `<div class="slot" onclick="slotClick(${ci},${slot})">${chipHTML(p)}</div>`;
+      return `<div class="slot empty${drop}" onclick="slotClick(${ci},${slot})">＋</div>`;
+    };
+    const ready=cp.filter(p=>p.slot<2).length>0 && cp.filter(p=>p.slot>=2).length>0;
+    html+=`<div class="court">
+      <div class="court-top"><span class="name">🏟️ ${ci+1}코트</span>
+        <span class="meta">${cp.length}/${PER_COURT}명</span></div>
+      <div class="floor">
+        <div class="team">${slotHTML(0)}${slotHTML(1)}</div>
+        <div class="net"></div>
+        <div class="team">${slotHTML(2)}${slotHTML(3)}</div>
+      </div>
+      <div class="court-foot">
+        <button class="btn-end" ${ready?"":"disabled"} onclick="openScore(${ci})">🏁 게임 종료 · 점수 입력</button>
+      </div>
+    </div>`;
+  }
+  document.getElementById("courts").innerHTML=html;
+
+  const pl=pool().sort((a,b)=> a.games-b.games || a.order-b.order);
+  const poolEl=document.getElementById("pool");
+  poolEl.className="pool"+(selectedId?" drop":"");
+  poolEl.setAttribute("onclick","poolClick(event)");
+  poolEl.innerHTML=pl.length?pl.map(chipHTML).join(""):`<div class="empty-pool">대기 중인 학생이 없습니다.</div>`;
+  document.getElementById("poolCount").textContent=pl.length+"명";
+
+  document.getElementById("stat").innerHTML=
+    `총 <b>${players.length}</b>명 · 코트 <b>${playing().length}</b>명 · 대기 <b>${pl.length}</b>명`;
+
+  renderRanking();
+  renderHistory();
+
+  const tip=document.getElementById("seltip");
+  if(selectedId){ const p=players.find(x=>x.id===selectedId);
+    document.getElementById("seltipText").innerHTML=`<b>${esc(p?p.name:"")}</b> 선택됨 — 코트 슬롯이나 대기열을 탭하세요`;
+    tip.classList.add("on");
+  } else tip.classList.remove("on");
+
+  saveState();
+}
+
+function renderRanking(){
+  const el=document.getElementById("rankList");
+  if(!players.length){ el.innerHTML=`<div class="empty-pool">학생을 추가하면 랭킹이 표시됩니다.</div>`; return; }
+  const ranked=[...players].sort((a,b)=>{
+    const ag=a.games>0?0:1, bg=b.games>0?0:1;
+    if(ag!==bg) return ag-bg;
+    if(b.wins!==a.wins) return b.wins-a.wins;
+    const da=a.pf-a.pa, db=b.pf-b.pa;
+    if(db!==da) return db-da;
+    if(b.pf!==a.pf) return b.pf-a.pf;
+    return a.name.localeCompare(b.name,'ko');
+  });
+  const medal=["🥇","🥈","🥉"];
+  el.innerHTML=ranked.map((p,i)=>{
+    const played=p.games>0, diff=p.pf-p.pa;
+    const diffStr=played?`<span class="diff ${diff<0?'neg':''}">${diff>=0?'+':''}${diff}</span>`:"-";
+    const no=played?(medal[i]||(i+1)):"–";
+    const stat=played?`${p.wins}승 ${p.losses}패<br><span class="sub">${diffStr} · ${p.games}게임</span>`
+                     :`<span class="sub">미참여</span>`;
+    return `<div class="rank-row ${played&&i<3?'top':''}">
+      <div class="rank-no">${no}</div>
+      <div class="rank-av" style="background:${avColor(p.name)}">${esc(initial(p.name))}</div>
+      <div class="rank-name">${esc(p.name)}</div>
+      <div class="rank-stat">${stat}</div>
+    </div>`;
+  }).join("");
+}
+
+document.getElementById("bulkInput").addEventListener("keydown",e=>{
+  if(e.key==="Enter" && (e.ctrlKey||e.metaKey)){ e.preventDefault(); addFromInput(); }
+});
+
+/* ====== 경기 기록 ====== */
+function fmtTime(ts){ const d=new Date(ts), p=n=>(n<10?"0":"")+n;
+  return `${d.getMonth()+1}/${d.getDate()} ${p(d.getHours())}:${p(d.getMinutes())}`; }
+function renderHistory(){
+  const el=document.getElementById("histList");
+  document.getElementById("histCount").textContent=history.length+"경기";
+  if(!history.length){ el.innerHTML=`<div class="empty-pool">아직 기록된 경기가 없습니다.</div>`; return; }
+  el.innerHTML=history.slice(0,150).map(h=>{
+    const cls=h.cls?` · ${esc(h.cls)}`:"";
+    return `<div class="hist-row">
+      <div class="hist-meta">${fmtTime(h.ts)} · ${h.court}코트${cls}</div>
+      <div class="hist-game">
+        <span class="hist-team ${h.w===1?'win':''}">${esc(h.t1.join("·"))}</span>
+        <span class="hist-score">${h.s1} : ${h.s2}</span>
+        <span class="hist-team r ${h.w===2?'win':''}">${esc(h.t2.join("·"))}</span>
+      </div>
+    </div>`;
+  }).join("") + (history.length>150?`<div class="empty-pool">최근 150경기만 표시 (전체 ${history.length}경기는 '기록 복사'에 포함)</div>`:"");
+}
+function clearHistory(){
+  if(!history.length) return;
+  if(!confirm(`저장된 경기 기록 ${history.length}건을 모두 삭제할까요?`)) return;
+  history=[]; saveHistory(); renderHistory();
+}
+function copyHistory(){
+  if(!history.length){ alert("복사할 기록이 없습니다."); return; }
+  const rows=[...history].reverse().map(h=>{
+    const res=h.w===1?"팀1 승":h.w===2?"팀2 승":"무승부";
+    return [fmtTime(h.ts), h.court+"코트", h.cls||"", h.t1.join("·"), h.s1+":"+h.s2, h.t2.join("·"), res].join("\t");
+  });
+  const txt=["시간","코트","반","팀1","점수","팀2","결과"].join("\t")+"\n"+rows.join("\n");
+  if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(txt).catch(()=>{}); }
+  alert(`경기 기록 ${history.length}건을 복사했습니다.\n엑셀/메모장에 붙여넣기 하세요.`);
+}
+
+/* ====== 시작 ====== */
+loadAll();
+document.getElementById("courtCount").value=courtCount;
+document.getElementById("storeNotice").style.display = storageOK ? "none" : "block";
+refreshClassSelect();
+render();
+</script>
+</body>
+</html>

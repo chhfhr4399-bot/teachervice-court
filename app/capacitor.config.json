@@ -1,0 +1,8 @@
+{
+  "appId": "kr.co.teacherservice.court",
+  "appName": "티처비스 코트 배정",
+  "webDir": "www",
+  "backgroundColor": "#157347",
+  "android": { "backgroundColor": "#157347" },
+  "ios": { "backgroundColor": "#157347" }
+}
